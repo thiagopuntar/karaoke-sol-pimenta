@@ -1,5 +1,6 @@
 import { CheckedState } from "@radix-ui/react-checkbox";
 import { createContext, useContext, useEffect, useState } from "react";
+import posthog from "posthog-js";
 import { db } from "~/indexedDb/db";
 import { Artist } from "~/models/Artist";
 import { Country } from "~/models/Country";
@@ -52,6 +53,10 @@ export const ArtistsProvider = ({ children }: Props) => {
 
       const country =
         newFilter.size === 1 ? Array.from(newFilter.values())[0] : undefined;
+      posthog.capture("artist_country_filter_changed", {
+        country: country ?? null,
+        checked: Boolean(checked),
+      });
       db.getArtists(country).then(setArtists);
       setFilter(newFilter);
     };

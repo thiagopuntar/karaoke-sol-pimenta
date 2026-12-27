@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import posthog from "posthog-js";
 import { Artist } from "~/models/Artist";
 import { Country } from "~/models/Country";
 import { ArtistResult, SearchResult, SongResult } from "~/models/SearchResult";
@@ -117,6 +118,15 @@ class DB {
   togglePinArtist = async (artist: Artist) => {
     artist.pinned = !artist.pinned;
     await this.#db.artists.put(artist);
+    posthog.capture("artist_pin_toggled", {
+      artist_id: artist.id,
+      country: artist.country,
+      pinned: Boolean(artist.pinned),
+    });
+    posthog.logger.info("artist pin toggled", {
+      artist_id: artist.id,
+      pinned: Boolean(artist.pinned),
+    });
   };
 
   togglePinSong = async (song: Song) => {
@@ -124,6 +134,17 @@ class DB {
     await this.#db.songs.put({
       ...song,
       artistId: song.artist.id,
+    });
+    posthog.capture("song_pin_toggled", {
+      song_id: song.id,
+      song_code: song.code,
+      artist_id: song.artist.id,
+      country: song.country,
+      pinned: Boolean(song.pinned),
+    });
+    posthog.logger.info("song pin toggled", {
+      song_id: song.id,
+      pinned: Boolean(song.pinned),
     });
   };
 

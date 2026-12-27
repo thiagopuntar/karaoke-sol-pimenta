@@ -1,11 +1,15 @@
 import {
+  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteError,
 } from "@remix-run/react";
 import type { LinksFunction } from "@remix-run/node";
+import { useEffect } from "react";
+import posthog from "posthog-js";
 
 import "./tailwind.css";
 import { SongSearchProvider } from "./contexts/SongSearchProvider";
@@ -40,6 +44,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+
+  useEffect(() => {
+    if (error && !isRouteErrorResponse(error)) {
+      posthog.captureException(error);
+      posthog.logger.error("route error boundary rendered", {
+        error_name: error instanceof Error ? error.name : typeof error,
+      });
+    }
+  }, [error]);
+
+  return (
+    <main className="p-4">
+      <h1>
+        {isRouteErrorResponse(error)
+          ? `${error.status} ${error.statusText}`
+          : "Algo deu errado"}
+      </h1>
+    </main>
   );
 }
 
