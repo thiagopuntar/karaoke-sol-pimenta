@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import posthog from "posthog-js";
 import { useDebounce } from "~/hooks/useDebounce";
 import { db } from "~/indexedDb/db";
 import { Artist } from "~/models/Artist";
@@ -29,7 +30,19 @@ export const SongSearchProvider = ({ children }: Props) => {
   useEffect(() => {
     if (debouncedSearch.length > 1) {
       db.getResults(debouncedSearch.trim())
-        .then(setResults)
+        .then((searchResults) => {
+          posthog.capture("song_search_performed", {
+            query_length: debouncedSearch.trim().length,
+            artists_count: searchResults.artistsResult.length,
+            songs_count: searchResults.songsResult.length,
+          });
+          posthog.logger.info("song search completed", {
+            query_length: debouncedSearch.trim().length,
+            artists_count: searchResults.artistsResult.length,
+            songs_count: searchResults.songsResult.length,
+          });
+          setResults(searchResults);
+        })
         .finally(() => setLoading(false));
     }
   }, [debouncedSearch]);
